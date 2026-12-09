@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jumper Designer</title>
+<meta name="claude:search" content="A jumper and icon designer for a footy tipping app. Pick a team, set base and trim colours, choose a guernsey pattern such as stripes, hoops, sash or V, add chest letters, a shape or an uploaded image, then copy the finished icons into a file the app reads. Navy and teal theme with a large live preview.">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE practical, friendly workshop tool. IDEA a kit-room bench: one big guernsey on a stand, swatches and patterns beside it.
+   PICTURE the live jumper, large. COLOUR navy #2d317d, teal #008ea8, aqua #67c7c9, warm grey ground. TYPE Poppins headings, system body.
+   LAYOUT preview left / controls right; stacks below 760px with preview first. */
+:root{color-scheme:light;--navy:#2d317d;--teal:#008ea8;--aqua:#67c7c9;--pale:#e9f6f6;--ink:#3c464b;--grey:#737071;--bg:#f4f3f3;--line:#e2e0e0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2{font-family:Poppins,system-ui,sans-serif;color:var(--navy);margin:0;line-height:1.15}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--navy);color:#fff;padding:14px max(4vw,16px);border-bottom:4px solid var(--aqua);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.top h1{color:#fff;font-size:1.25rem}.top p{margin:0;color:#b5e0e1;font-size:.85rem}
+.wrap{max-width:1180px;margin:0 auto;padding:18px max(3vw,12px) 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px}
+@media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 2px rgba(45,49,125,.08)}
+</style>
+<header class="top">
+  <div><h1>Jumper Designer</h1><p>Make your own team icons for The San Footy Tipping</p></div>
+  <select id="team" aria-label="Team" style="font:inherit;padding:9px 10px;border-radius:10px;border:0;min-height:44px"></select>
+</header>
+
+<style>
+.stage{position:sticky;top:12px;align-self:start}
+.big{display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#fff 0,#eef3f3 70%);border-radius:12px;min-height:340px}
+.big svg{width:min(78vw,300px);height:auto}
+.minis{display:flex;gap:14px;align-items:center;justify-content:center;margin-top:12px;flex-wrap:wrap}
+.pickmock{border:2px solid var(--line);border-radius:12px;padding:14px 10px 10px;width:150px;text-align:center;position:relative;overflow:hidden;background:#fff}
+.pickmock::before{content:'';position:absolute;left:0;right:0;top:0;height:5px;background:var(--club)}
+.pickmock b{display:block;font-size:.9rem;margin-top:4px}
+.status{font-size:.85rem;color:var(--grey);text-align:center;margin:10px 0 0}
+@media(max-width:760px){.stage{position:static}.big{min-height:260px}}
+</style>
+<div class="wrap">
+<section class="stage card" aria-label="Preview">
+  <div class="big" id="big"></div>
+  <div class="minis">
+    <div class="pickmock" id="mock"><span id="small"></span><b id="mockname"></b></div>
+    <span id="tiny" title="Actual size in the Round grid"></span>
+  </div>
+  <p class="status" id="status"></p>
+</section>
+
+<style>
+.ctl h2{font-size:1rem;margin:4px 0 10px}
+.grp{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px 12px;align-items:center;margin-bottom:10px}
+.row label{font-size:.88rem;font-weight:600;color:var(--navy)}
+input[type=color]{width:56px;height:40px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff}
+input[type=range]{width:100%;accent-color:var(--teal);min-height:32px}
+select,input[type=text]{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%;min-height:44px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:.85rem;min-height:38px;cursor:pointer;color:var(--ink)}
+.chips button[aria-pressed=true]{border-color:var(--teal);background:var(--pale);color:var(--navy);font-weight:600}
+.swatches{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.swatches button{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.btn{border:0;border-radius:10px;padding:11px 16px;background:var(--navy);color:#fff;font:inherit;font-weight:600;cursor:pointer;min-height:44px}
+.btn.teal{background:var(--teal)}.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
+.hint{font-size:.82rem;color:var(--grey);margin:4px 0 0}
+</style>
+<section class="ctl card" aria-label="Design controls">
+  <h2>Colours</h2>
+  <div class="row"><label for="base">Jumper</label><div><input type="color" id="base"><div class="swatches" data-for="base"></div></div></div>
+  <div class="row"><label for="trim">Collar &amp; trim</label><div><input type="color" id="trim"><div class="swatches" data-for="trim"></div></div></div>
+
+  <div class="grp">
+    <h2>Pattern</h2>
+    <div class="chips" id="patterns" role="group" aria-label="Pattern"></div>
+    <div class="row" style="margin-top:12px"><label for="pc1">Pattern colour</label><div><input type="color" id="pc1"><div class="swatches" data-for="pc1"></div></div></div>
+    <div class="row"><label for="pc2">Second colour</label><div><input type="color" id="pc2"><p class="hint">Used by panels, bands and hoops.</p></div></div>
+    <div class="row"><label for="count">How many</label><input type="range" id="count" min="1" max="7" step="1"></div>
+    <div class="row"><label for="thick">Thickness</label><input type="range" id="thick" min="1" max="12" step="0.5"></div>
+    <div class="row"><label for="pos">Position</label><input type="range" id="pos" min="6" max="40" step="1"></div>
+  </div>
+
+  <div class="grp">
+    <h2>Chest</h2>
+    <div class="chips" id="emblems" role="group" aria-label="Chest emblem"></div>
+    <div id="emText" class="row" style="margin-top:12px"><label for="letters">Letters</label><input type="text" id="letters" maxlength="4" placeholder="e.g. SAN"></div>
+    <div id="emImg" class="row" style="margin-top:12px"><label for="file">Your image</label><div><input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/svg+xml"><p class="hint">Use your own artwork. It's shrunk to a small size and kept in the icon.</p></div></div>
+    <div class="row"><label for="ec">Chest colour</label><input type="color" id="ec"></div>
+    <div class="row"><label for="es">Size</label><input type="range" id="es" min="4" max="26" step="0.5"></div>
+    <div class="row"><label for="ex">Left / right</label><input type="range" id="ex" min="16" max="40" step="0.5"></div>
+    <div class="row"><label for="ey">Up / down</label><input type="range" id="ey" min="12" max="44" step="0.5"></div>
+  </div>
+
+  <div class="grp">
+    <h2>Save to the app</h2>
+    <div class="btns">
+      <button class="btn ghost" id="reset">Reset this team</button>
+      <button class="btn teal" id="copyAll">Copy custom-icons.js</button>
+    </div>
+    <p class="hint" id="savedList"></p>
+    <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600;color:var(--navy)">How to put your icons in the app</summary>
+      <ol style="font-size:.9rem;padding-left:1.2em;margin:.5em 0 0">
+        <li>Design as many teams as you like. They're remembered in this browser.</li>
+        <li>Tap <b>Copy custom-icons.js</b>.</li>
+        <li>On GitHub, open <b>docs/custom-icons.js</b>, tap the pencil, select everything, paste, then <b>Commit changes</b>.</li>
+        <li>Refresh the tipping app after a minute or two.</li>
+      </ol>
+    </details>
+    <textarea id="out" readonly aria-label="custom-icons.js contents" style="width:100%;height:90px;margin-top:10px;font:12px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:8px" hidden></textarea>
+  </div>
+</section>
+</div>
+
+<script>
+{
+const TEAMS = ['Adelaide','Brisbane Lions','Carlton','Collingwood','Essendon','Fremantle','Geelong','Gold Coast','Greater Western Sydney','Hawthorn','Melbourne','North Melbourne','Port Adelaide','Richmond','St Kilda','Sydney','Tasmania','West Coast','Western Bulldogs'];
+// Starting designs: [base, trim, pattern, c1, c2, count, thick, pos]
+const D = {
+  'Adelaide':['#002b5c','#ffd200','hoops','#e21937','#ffd200',3,4,15],
+  'Brisbane Lions':['#7c003e','#ffd200','lower','#0055a3','#ffd200',1,3,26],
+  'Carlton':['#031a29','#ffffff','pinstripes','#5b7fa6','#ffffff',7,0.9,10],
+  'Collingwood':['#000000','#ffffff','stripes','#ffffff','#ffffff',5,3.5,10],
+  'Essendon':['#111111','#cc2031','sash','#cc2031','#cc2031',1,10,10],
+  'Fremantle':['#2a1a54','#ffffff','chevrons','#ffffff','#ffffff',3,4,15],
+  'Geelong':['#002b5c','#ffffff','hoops','#ffffff','#ffffff',4,3.5,13],
+  'Gold Coast':['#f4d232','#d93e39','yoke','#d93e39','#d93e39',1,5,20],
+  'Greater Western Sydney':['#f47920','#ffffff','split','#4a4f55','#ffffff',1,4,10],
+  'Hawthorn':['#4d2004','#fbbf15','stripes','#fbbf15','#fbbf15',5,3.5,10],
+  'Melbourne':['#0f1131','#cc2031','vee','#cc2031','#cc2031',1,5,30],
+  'North Melbourne':['#013b9f','#ffffff','stripes','#ffffff','#ffffff',5,3.5,10],
+  'Port Adelaide':['#111111','#ffffff','band','#008aab','#ffffff',1,9,24],
+  'Richmond':['#111111','#fed102','sash','#fed102','#fed102',1,10,10],
+  'St Kilda':['#ed0f05','#ffffff','panels','#111111','#ffffff',1,4,10],
+  'Sydney':['#ffffff','#ed171f','vee','#ed171f','#ed171f',1,5,30],
+  'Tasmania':['#004b35','#ffd200','band','#ffd200','#c8102e',1,5,24],
+  'West Coast':['#062ee2','#ffd700','chevrons','#ffd700','#ffd700',1,7,15],
+  'Western Bulldogs':['#014896','#ffffff','band','#c70136','#ffffff',1,6,26],
+};
+const PATTERNS = [['none','Plain'],['stripes','Stripes'],['pinstripes','Pinstripes'],['hoops','Hoops'],['band','Band'],['sash','Sash'],['vee','V'],['chevrons','Chevrons'],['yoke','Yoke'],['lower','Lower half'],['split','Half & half'],['panels','Three panels']];
+const EMBLEMS = [['none','None'],['letters','Letters'],['circle','Circle'],['star','Star'],['diamond','Diamond'],['image','Your image']];
+const SW = ['#ffffff','#111111','#002b5c','#2d317d','#0055a3','#008aab','#004b35','#7c003e','#cc2031','#ed171f','#f47920','#ffd200','#4d2004','#2a1a54','#4a4f55'];
+const BODY = 'M17 3.5 L23 2 Q25.5 8 28 8 Q30.5 8 33 2 L39 3.5 Q39.5 12.5 46 15.5 L46 49 Q28 51.5 10 49 L10 15.5 Q16.5 12.5 17 3.5 Z';
+const KEY = 'sanTipping.jumpers.v1';
+const $ = (id) => document.getElementById(id);
+const escAttr = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { saved = {}; }
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch {} };
+
+function defaults(team) {
+  const [base, trim, pattern, c1, c2, count, thick, pos] = D[team];
+  return { base, trim, pattern, c1, c2, count, thick, pos, emblem: 'none', letters: '', ec: '#ffffff', es: 10, ex: 28, ey: 24, img: '' };
+}
+let team = TEAMS[0];
+let s = { ...defaults(team), ...(saved[team] || {}) };
+
+function patternSvg(p) {
+  const { c1, c2, count: n, thick: t, pos: y } = p;
+  const rect = (x, y2, w, h, c) => `<rect x="${x}" y="${y2}" width="${w}" height="${h}" fill="${c}"/>`;
+  switch (p.pattern) {
+    case 'stripes': { const gap = 36 / n; return Array.from({ length: n }, (_, i) => rect((10 + gap * i + gap / 2 - t / 2).toFixed(2), 0, t, 52, c1)).join(''); }
+    case 'pinstripes': { const gap = 36 / n; return Array.from({ length: n }, (_, i) => `<rect x="${(10 + gap * i + gap / 2).toFixed(2)}" y="0" width="${t}" height="52" fill="${c1}" opacity=".6"/>`).join('') + rect(0, 44, 56, 1.6, c2); }
+    case 'hoops': return Array.from({ length: n }, (_, i) => rect(0, y + i * (t + 5), 56, t, i % 2 ? c2 : c1)).join('');
+    case 'band': return rect(0, y - 2, 56, 2, c2) + rect(0, y, 56, t, c1) + rect(0, y + t, 56, 2, c2);
+    case 'sash': return `<path d="M${14 - t / 2} 2 L${14 + t / 2} 0 L${48 + t / 2} 46 L${48 - t / 2} 52 Z" fill="${c1}"/>`;
+    case 'vee': return `<path d="M0 0 H56 V${t * 2} L28 ${y} L0 ${t * 2} Z" fill="${c1}"/>`;
+    case 'chevrons': return Array.from({ length: n }, (_, i) => { const yy = y + i * (t + 5); return `<path d="M15 ${yy} L28 ${yy + 9} L41 ${yy} L41 ${yy + t} L28 ${yy + 9 + t} L15 ${yy + t} Z" fill="${c1}"/>`; }).join('');
+    case 'yoke': return `<path d="M0 0 H56 V${y} Q28 ${y + 9} 0 ${y} Z" fill="${c1}"/>`;
+    case 'lower': return rect(0, y, 56, 52, c1) + rect(0, y - t / 2, 56, t, c2);
+    case 'split': return rect(28, 0, 28, 52, c1) + rect(28 - t / 2, 0, t, 52, c2);
+    case 'panels': return rect(0, 0, 22.5, 52, c1) + rect(22.5, 0, 11, 52, c2);
+    default: return '';
+  }
+}
+function star(cx, cy, r) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5; const rr = i % 2 ? r * 0.45 : r; pts.push(`${(cx + rr * Math.cos(a)).toFixed(2)},${(cy + rr * Math.sin(a)).toFixed(2)}`); }
+  return pts.join(' ');
+}
+function emblemSvg(p) {
+  const { ec, es, ex, ey } = p;
+  switch (p.emblem) {
+    case 'letters': return p.letters ? `<text x="${ex}" y="${ey}" text-anchor="middle" dominant-baseline="central" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="${es}" fill="${ec}">${escAttr(p.letters.toUpperCase())}</text>` : '';
+    case 'circle': return `<circle cx="${ex}" cy="${ey}" r="${es / 2}" fill="${ec}"/>`;
+    case 'star': return `<polygon points="${star(ex, ey, es / 2)}" fill="${ec}"/>`;
+    case 'diamond': return `<path d="M${ex} ${ey - es / 2} L${ex + es / 2.6} ${ey} L${ex} ${ey + es / 2} L${ex - es / 2.6} ${ey} Z" fill="${ec}"/>`;
+    case 'image': return p.img ? `<image href="${p.img}" x="${ex - es / 2}" y="${ey - es / 2}" width="${es}" height="${es}" preserveAspectRatio="xMidYMid meet"/>` : '';
+    default: return '';
+  }
+}
+// Template with __ID__ and __SIZE__ placeholders, which the app fills in each time it draws an icon.
+function template(p) {
+  return `<svg class="jumper" width="__SIZE__" height="__SIZE__" viewBox="0 0 56 52" aria-hidden="true"><defs><clipPath id="c__ID__"><path d="${BODY}"/></clipPath><linearGradient id="s__ID__" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".3" stop-color="#000" stop-opacity="0"/><stop offset=".55" stop-color="#fff" stop-opacity=".12"/><stop offset=".75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient></defs><g clip-path="url(#c__ID__)"><rect width="56" height="52" fill="${p.base}"/>${patternSvg(p)}${emblemSvg(p)}<path d="M17 3.5 Q16.5 12.5 10 15.5 M39 3.5 Q39.5 12.5 46 15.5" fill="none" stroke="${p.trim}" stroke-width="3.2"/><path d="M23 2 Q25.5 8 28 8 Q30.5 8 33 2 L35 2.6 Q32 11 28 11 Q24 11 21 2.6 Z" fill="${p.trim}"/><rect width="56" height="52" fill="url(#s__ID__)"/></g><path d="${BODY}" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="1.1" stroke-linejoin="round"/></svg>`;
+}
+let n = 0;
+const draw = (p, size) => template(p).replaceAll('__ID__', `p${++n}`).replaceAll('__SIZE__', size);
+
+function stripeColour(p) { return ['#ffffff', '#f4d232'].includes(p.base.toLowerCase()) ? p.trim : p.base; }
+
+function render() {
+  $('big').innerHTML = draw(s, 300);
+  $('small').innerHTML = draw(s, 44);
+  $('tiny').innerHTML = draw(s, 22);
+  $('mockname').textContent = team;
+  $('mock').style.setProperty('--club', stripeColour(s));
+  const custom = !!saved[team];
+  $('status').textContent = custom ? 'Your design — saved in this browser' : 'Starting design (not changed yet)';
+  const list = Object.keys(saved);
+  $('savedList').textContent = list.length ? `Customised: ${list.join(', ')}` : 'No teams customised yet.';
+  $('emText').hidden = s.emblem !== 'letters';
+  $('emImg').hidden = s.emblem !== 'image';
+  document.querySelectorAll('#patterns button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === s.pattern));
+  document.querySelectorAll('#emblems button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === s.emblem));
+}
+function load() {
+  s = { ...defaults(team), ...(saved[team] || {}) };
+  for (const k of ['base', 'trim', 'c1', 'c2', 'count', 'thick', 'pos', 'ec', 'es', 'ex', 'ey', 'letters']) $(k === 'c1' ? 'pc1' : k === 'c2' ? 'pc2' : k).value = s[k];
+  render();
+}
+function change(k, v) { s[k] = v; saved[team] = { ...s }; persist(); render(); }
+
+$('team').innerHTML = TEAMS.map((t) => `<option>${escAttr(t)}</option>`).join('');
+$('team').onchange = (e) => { team = e.target.value; load(); };
+$('patterns').innerHTML = PATTERNS.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('');
+$('emblems').innerHTML = EMBLEMS.map(([v, l]) => `<button type="button" data-v="${v}">${l}</button>`).join('');
+$('patterns').onclick = (e) => { const b = e.target.closest('button'); if (b) change('pattern', b.dataset.v); };
+$('emblems').onclick = (e) => { const b = e.target.closest('button'); if (b) change('emblem', b.dataset.v); };
+document.querySelectorAll('.swatches').forEach((w) => {
+  w.innerHTML = SW.map((c) => `<button type="button" style="background:${c}" aria-label="Colour ${c}" data-c="${c}"></button>`).join('');
+  w.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const id = w.dataset.for; $(id).value = b.dataset.c; $(id).dispatchEvent(new Event('input')); };
+});
+const map = { base: 'base', trim: 'trim', pc1: 'c1', pc2: 'c2', ec: 'ec', letters: 'letters' };
+for (const [id, k] of Object.entries(map)) $(id).addEventListener('input', (e) => change(k, e.target.value));
+for (const k of ['count', 'thick', 'pos', 'es', 'ex', 'ey']) $(k).addEventListener('input', (e) => change(k, Number(e.target.value)));
+
+$('file').onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const im = new Image();
+    im.onload = () => {
+      const max = 160, sc = Math.min(1, max / Math.max(im.width, im.height));
+      const c = document.createElement('canvas'); c.width = Math.round(im.width * sc) || max; c.height = Math.round(im.height * sc) || max;
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      change('img', c.toDataURL('image/png'));
+    };
+    im.src = r.result;
+  };
+  r.readAsDataURL(f);
+};
+$('reset').onclick = () => { delete saved[team]; persist(); load(); };
+
+function fileText() {
+  const entries = Object.keys(saved).map((t) => `  ${JSON.stringify(t)}: ${JSON.stringify(template({ ...defaults(t), ...saved[t] }))},`);
+  return `// Custom team icons made with the Jumper Designer (icon-editor.html).\n// Teams not listed here use the built-in jumpers.\nexport const CUSTOM = {\n${entries.join('\n')}\n};\n`;
+}
+$('copyAll').onclick = async () => {
+  const txt = fileText(); const out = $('out');
+  out.value = txt; out.hidden = false;
+  try { await navigator.clipboard.writeText(txt); $('copyAll').textContent = 'Copied ✓'; }
+  catch { out.select(); $('copyAll').textContent = 'Select the text below and copy'; }
+  setTimeout(() => ($('copyAll').textContent = 'Copy custom-icons.js'), 2500);
+};
+load();
+}
+</script>
+</body>
+</html>
