@@ -6,7 +6,13 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function admins() {
-      return ['you@example.com'];
+      return ['ovanmalone@gmail.com'];
+    }
+    // The join code new tipsters need. Change it here and upload this file to
+    // GitHub to make it live (the "Deploy Firestore rules" job runs by itself).
+    // Rules are never visible to app users, so the code stays private.
+    function joinCode() {
+      return 'SAN-BP8UQ';
     }
     function signedIn() { return request.auth != null; }
     function isAdmin() {
@@ -18,12 +24,16 @@ service cloud.firestore {
       return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
         && me().data.approved == true;
     }
+    // Only approved tipsters (and admins) can read the comp's data.
+    function member() { return approved() || isAdmin(); }
 
     // Tipster profiles. Anyone signed in can create their own (pending approval)
     // and change their display name. Only an admin can approve.
     match /users/{uid} {
-      allow read: if signedIn();
+      allow read: if member() || (signedIn() && request.auth.uid == uid);
+      // Joining needs the join code, saved in the same batch to private/{uid}.
       allow create: if signedIn() && request.auth.uid == uid
+        && (isAdmin() || getAfter(/databases/$(database)/documents/private/$(uid)).data.joinCode == joinCode())
         && request.resource.data.keys().hasOnly(['name', 'approved', 'createdAt'])
         && request.resource.data.approved == false
         && request.resource.data.name is string
@@ -40,14 +50,14 @@ service cloud.firestore {
     match /private/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow create, update: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['email'])
+        && request.resource.data.keys().hasOnly(['email', 'joinCode'])
         && request.resource.data.email == request.auth.token.email;
     }
 
     // Fixture and results: written by the sync job. Admins may set a points
     // multiplier or a manual result override.
     match /games/{gameId} {
-      allow read: if signedIn();
+      allow read: if member();
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['multiplier', 'manual']);
     }
@@ -77,10 +87,10 @@ service cloud.firestore {
 
     // Round scores/reveals and the ladder: written by the sync job only.
     match /rounds/{roundId} {
-      allow read: if signedIn();
+      allow read: if member();
     }
     match /meta/{docId} {
-      allow read: if signedIn();
+      allow read: if member();
       // Admin "recalculate now" button.
       allow write: if isAdmin() && docId == 'sync'
         && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasOnly(['force']);
