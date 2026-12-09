@@ -1,0 +1,99 @@
+rules_version = '2';
+// Security rules for the San footy tipping comp.
+// Paste into Firebase console → Firestore Database → Rules, then Publish.
+// EDIT THE ADMIN EMAIL LIST BELOW FIRST (lower-case).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function admins() {
+      return ['ovanmalone@gmail.com'];
+    }
+    // The join code new tipsters need. Change it here and upload this file to
+    // GitHub to make it live (the "Deploy Firestore rules" job runs by itself).
+    // Rules are never visible to app users, so the code stays private.
+    function joinCode() {
+      return 'SAN-BP8UQ';
+    }
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email != null
+        && request.auth.token.email.lower() in admins();
+    }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function approved() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && me().data.approved == true;
+    }
+    // Only approved tipsters (and admins) can read the comp's data.
+    function member() { return approved() || isAdmin(); }
+
+    // Tipster profiles. Anyone signed in can create their own (pending approval)
+    // and change their display name. Only an admin can approve.
+    match /users/{uid} {
+      allow read: if member() || (signedIn() && request.auth.uid == uid);
+      // Joining needs the join code, saved in the same batch to private/{uid}.
+      allow create: if signedIn() && request.auth.uid == uid
+        && (isAdmin() || getAfter(/databases/$(database)/documents/private/$(uid)).data.joinCode == joinCode())
+        && request.resource.data.keys().hasOnly(['name', 'approved', 'createdAt'])
+        && request.resource.data.approved == false
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 30;
+      allow update: if (signedIn() && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 30)
+        || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved', 'name']));
+      allow delete: if isAdmin();
+    }
+
+    // Email addresses are kept apart from names so tipsters can't see each other's.
+    match /private/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['email', 'joinCode'])
+        && request.resource.data.email == request.auth.token.email;
+    }
+
+    // Fixture and results: written by the sync job. Admins may set a points
+    // multiplier or a manual result override.
+    match /games/{gameId} {
+      allow read: if member();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['multiplier', 'manual']);
+    }
+
+    // Tips: one document per person per game, id = "<gameId>_<uid>".
+    // Private until the game starts (others see them via the round reveal).
+    // Can only be written before the first bounce — enforced here, on the server.
+    match /tips/{tipId} {
+      function game() { return get(/databases/$(database)/documents/games/$(request.resource.data.gameId)); }
+      function validTip() {
+        let d = request.resource.data;
+        let g = game();
+        return d.keys().hasOnly(['uid', 'gameId', 'year', 'round', 'team', 'margin', 'updatedAt'])
+          && d.uid == request.auth.uid
+          && tipId == d.gameId + '_' + request.auth.uid
+          && g.data.start > request.time
+          && d.year == g.data.year && d.round == g.data.round
+          && (d.team == g.data.hteam || d.team == g.data.ateam)
+          && (d.margin == null || (d.margin is int && d.margin >= 0 && d.margin <= 200));
+      }
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if approved() && validTip();
+      allow update: if approved() && resource.data.uid == request.auth.uid && validTip()
+        && resource.data.gameId == request.resource.data.gameId;
+      allow delete: if false;
+    }
+
+    // Round scores/reveals and the ladder: written by the sync job only.
+    match /rounds/{roundId} {
+      allow read: if member();
+    }
+    match /meta/{docId} {
+      allow read: if member();
+      // Admin "recalculate now" button.
+      allow write: if isAdmin() && docId == 'sync'
+        && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().hasOnly(['force']);
+    }
+  }
+}
