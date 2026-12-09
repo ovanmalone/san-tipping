@@ -1,0 +1,22 @@
+name: Deploy Firestore rules
+
+on:
+  workflow_dispatch: {}        # run by hand from the Actions tab
+  push:
+    branches: [main]
+    paths: ['firestore.rules'] # also runs whenever firestore.rules is changed
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/deploy-rules.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
