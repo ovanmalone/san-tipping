@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The San Footy Tipping 2027</title>
+  <meta name="claude:search" content="A mobile-friendly AFL footy tipping competition app for hospital staff. Tipsters pick a winner for each game, enter a margin for the first game of the round, and follow a season ladder and a round-by-round grid of everyone's tips. Navy and teal theme with a footy icon; similar to office tipping comps like Footytips.">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#2d317d">
+  <meta name="description" content="Free staff footy tipping competition for 2027.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg class="ball" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="32" rx="27" ry="17" transform="rotate(-35 32 32)" fill="#67c7c9"/><path d="M21 43 43 21" stroke="#2d317d" stroke-width="3" stroke-linecap="round"/><path d="M27 33l4 4M31 29l4 4M35 25l4 4" stroke="#2d317d" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <div>
+        <div class="brand-name">The San Footy Tipping</div>
+        <div class="brand-sub">Staff comp · <span id="season">2027</span></div>
+      </div>
+    </div>
+    <button id="me-btn" class="me-btn" hidden></button>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+  <main id="view" aria-live="polite"><div class="loading">Loading…</div></main>
+
+  <nav class="tabs" id="tabs" hidden>
+    <a href="#tips" data-tab="tips"><span class="ti">✎</span>Tips</a>
+    <a href="#ladder" data-tab="ladder"><span class="ti">≡</span>Ladder</a>
+    <a href="#round" data-tab="round"><span class="ti">◫</span>Round</a>
+    <a href="#rules" data-tab="rules"><span class="ti">?</span>Rules</a>
+    <a href="#admin" data-tab="admin" id="admin-tab" hidden><span class="ti">⚙</span>Admin</a>
+  </nav>
+  <div id="toast" class="toast" role="status"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
