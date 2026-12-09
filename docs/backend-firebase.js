@@ -55,9 +55,11 @@ export async function createFirebaseBackend(cfg) {
       const d = await F.getDoc(F.doc(db, 'users', uid));
       return d.exists() ? { uid, ...d.data() } : null;
     },
-    async createProfile(uid, email, name) {
-      await F.setDoc(F.doc(db, 'users', uid), { name, approved: false, createdAt: F.serverTimestamp() });
-      if (auth.currentUser?.email) await F.setDoc(F.doc(db, 'private', uid), { email: auth.currentUser.email });
+    async createProfile(uid, email, name, joinCode) {
+      const batch = F.writeBatch(db);
+      batch.set(F.doc(db, 'private', uid), { email: auth.currentUser?.email || email, joinCode: (joinCode || '').trim().toUpperCase() });
+      batch.set(F.doc(db, 'users', uid), { name, approved: false, createdAt: F.serverTimestamp() });
+      await batch.commit();
     },
     async updateName(uid, name) {
       await F.updateDoc(F.doc(db, 'users', uid), { name });
