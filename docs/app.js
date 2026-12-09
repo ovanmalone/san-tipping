@@ -1,5 +1,5 @@
 import { config } from './config.js';
-import { teamCode, teamColours } from './teams.js';
+import { teamCode, teamColours, teamIcon, teamStripe } from './teams.js';
 import { effectiveResult, winnerOf, startMs, marginGameOf, MISSING_MARGIN_ERR } from './scoring.js';
 
 const YEAR = config.season;
@@ -41,8 +41,15 @@ function banner(html, warn = false) {
 }
 
 // ── Boot ──────────────────────────────────────────────────────────────────
+const JOIN_KEY = 'sanTipping.joinCode';
+const storeGet = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+const storeSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+
 async function boot() {
   $('#season').textContent = YEAR;
+  // An invite link like ...?join=SAN-XXXXX fills in the join code for later.
+  const join = new URLSearchParams(location.search).get('join');
+  if (join) storeSet(JOIN_KEY, join.trim().toUpperCase());
   const demo = !config.firebase.apiKey || new URLSearchParams(location.search).has('demo');
   try {
     if (demo) {
@@ -74,8 +81,8 @@ async function onUser(user) {
   me.textContent = S.profile.name;
   me.onclick = showProfile;
   if (S.be.mode === 'demo') banner('Demo mode — made-up games and tipsters. Have a play; nothing is saved.');
-  else if (!S.profile.approved) banner('Thanks for joining! An organiser will approve you shortly — then you can start tipping.', true);
   else banner('');
+  if (!S.profile.approved && !S.isAdmin) { showWaiting(); return; }
   try { S.ladder = await S.be.getLadder(YEAR); } catch { S.ladder = null; }
   route();
 }
@@ -128,18 +135,36 @@ function showProfileSetup() {
       <p class="muted">Choose the name others will see on the ladder — first name plus department works well (e.g. "Mel – Theatres").</p>
       <form id="pf">
         <label class="field"><span>Display name</span><input id="nm" maxlength="30" required></label>
+        <label class="field"><span>Join code</span><input id="jc" maxlength="20" required autocapitalize="characters" autocomplete="off" value="${esc(storeGet(JOIN_KEY))}" placeholder="From your invite, e.g. SAN-XXXXX"></label>
         <button class="btn">Join the comp</button>
       </form>
     </div>`;
   $('#pf').onsubmit = async (e) => {
     e.preventDefault();
     const name = $('#nm').value.trim();
+    const code = $('#jc').value.trim().toUpperCase();
     if (!name) return;
     try {
-      await S.be.createProfile(S.user.uid, S.user.email, name);
+      await S.be.createProfile(S.user.uid, S.user.email, name, code);
+      storeSet(JOIN_KEY, code);
       onUser(S.user);
-    } catch (err) { toast(err.message, true); }
+    } catch (err) {
+      toast(String(err.code || err.message).includes('permission') ? 'That join code isn’t right — check your invite' : err.message, true);
+    }
   };
+}
+
+function showWaiting() {
+  $('#tabs').hidden = true;
+  view.innerHTML = `
+    <div class="card">
+      <h1>Thanks for joining, ${esc(S.profile.name)}!</h1>
+      <p>An organiser will approve you shortly. Once you're approved you'll see the games, the ladder and everyone's tips.</p>
+      <button class="btn teal" id="again">Check again</button>
+      <button class="btn ghost" id="out" style="margin-left:6px">Sign out</button>
+    </div>${footer()}`;
+  $('#again').onclick = () => onUser(S.user);
+  $('#out').onclick = () => S.be.signOut();
 }
 
 function showProfile() {
@@ -251,8 +276,8 @@ function gameCard(g, tip, isMargin, now) {
       if (w === 'draw' || w === team) { cls += ' right'; mark = w === 'draw' ? '<span class="mark" style="color:var(--good)">Draw · point</span>' : '<span class="mark" style="color:var(--good)">✓ Correct</span>'; }
       else { cls += ' wrong'; mark = '<span class="mark" style="color:var(--bad)">✗</span>'; }
     } else if (sel) mark = '<span class="mark" style="color:var(--teal)">Your tip</span>';
-    return `<button class="${cls}" data-game="${g.id}" data-team="${esc(team)}" ${canTip ? '' : 'disabled'} aria-pressed="${sel}">
-      ${chip(team)}<span class="tname">${esc(team)}</span>${started && score != null ? `<span class="score">${score}</span>` : ''}${mark}</button>`;
+    return `<button class="${cls}" style="--club:${teamStripe(team)}" data-game="${g.id}" data-team="${esc(team)}" ${canTip ? '' : 'disabled'} aria-pressed="${sel}">
+      ${teamIcon(team, 44)}<span class="tname">${esc(team)}</span>${started && score != null ? `<span class="score">${score}</span>` : ''}${mark}</button>`;
   };
   let marginHtml = '';
   if (isMargin) {
